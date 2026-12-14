@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.sqlite*
+*.db*
+*.zip
+*.exe
+*.spec
+build/
+dist/
+.env*
+*.log
+.DS_Store
+.vscode/
+.idea/
+.playwright-cli/

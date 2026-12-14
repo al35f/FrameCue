@@ -1,0 +1,110 @@
+[
+  {
+    "art": "dunes",
+    "category": "film",
+    "model": "Seedance",
+    "seconds": 10,
+    "ratio": "16:9",
+    "title": "沙海独行",
+    "tags": "远景,横移",
+    "body": "0–3 秒｜落日贴着沙脊，一名穿{{服装|猩红斗篷}}的旅人从左侧走进画面。长焦远景，沙丘层叠，人物只占画面高度的六分之一。\n3–7 秒｜镜头向右平移，与脚步保持同速。逆光照亮脚下扬起的细沙，风把斗篷向左吹起。\n7–10 秒｜镜头停下，旅人继续走向右侧三分线。风沙慢慢抹去最近的一枚脚印。",
+    "negative": "多余人物、现代建筑、画面闪烁、字幕",
+    "en": {
+      "title": "The Dune Walker",
+      "tags": "Wide shot,Tracking",
+      "body": "0–3s | At sunset a traveller in a {{garment|scarlet cape}} enters from the left. Long-lens wide shot. The figure fills a sixth of the frame height against overlapping dunes.\n3–7s | Track right at walking speed. Backlight catches the sand kicked up by each step. Wind lifts the cape to the left.\n7–10s | Let the camera settle as the traveller moves to the right third. Drifting sand softens the last footprint.",
+      "negative": "Extra people, modern buildings, flicker, subtitles"
+    },
+    "favorite": true
+  },
+  {
+    "art": "train",
+    "category": "film",
+    "model": "Veo",
+    "seconds": 8,
+    "ratio": "16:9",
+    "title": "雨夜列车",
+    "tags": "近景,霓虹",
+    "body": "0–2 秒｜镜头贴近雨夜列车的车窗，焦点落在玻璃水珠上，窗内短发女子侧脸虚化。\n2–5 秒｜焦点从水珠过渡到她的眼睛，车站暖橙灯带从右向左掠过，青色环境光留在暗部。\n5–8 秒｜她轻轻眨眼，列车驶入隧道，窗中只留下她的倒影。全程固定机位。",
+    "negative": "五官漂移、玻璃变形、文字",
+    "en": {
+      "title": "Night Train",
+      "tags": "Close-up,Neon",
+      "body": "0–2s | Outside a night train, focus on the rain beading on a window. A woman with a short bob sits in soft profile beyond the glass.\n2–5s | Rack focus onto her eyes. Amber station lights slide from right to left against cyan shadows.\n5–8s | She blinks once. The train enters a tunnel, leaving only her reflection. Locked camera.",
+      "negative": "Face drift, warped glass, text"
+    },
+    "favorite": false
+  },
+  {
+    "art": "tea",
+    "category": "product",
+    "model": "Kling",
+    "seconds": 10,
+    "ratio": "16:9",
+    "title": "一盏山间茶",
+    "tags": "微距,慢动作",
+    "body": "0–3 秒｜清晨树林中，透明玻璃杯静置于石台上。背光透过叶隙照亮杯沿，镜头贴近杯身，缓慢推进。\n3–7 秒｜一道细流从画面上方注入杯心，{{茶汤色泽|琥珀色}}的茶汤升至七分满，细小气泡折射阳光。\n7–10 秒｜水流收细停止，焦点从涟漪移向杯沿上方的热气，绿色背景保持柔和虚化。",
+    "negative": "茶汤溢出、杯柄变形、商标、水印",
+    "en": {
+      "title": "Amber Infusion",
+      "tags": "Macro,Slow motion",
+      "body": "0–3s | A fluted glass teacup rests on wet stone beneath green leaves. Morning light traces the rim. Slowly push in.\n3–7s | A thin stream of {{tea color|amber}} tea falls into the center. Tiny bubbles catch sunlight as the cup fills to seventy percent.\n7–10s | The pour tapers off. Shift focus from the ripples to a curl of steam above the rim. Keep the forest softly blurred.",
+      "negative": "Overflow, distorted handle, logo, watermark"
+    },
+    "favorite": true
+  },
+  {
+    "art": "coast",
+    "category": "travel",
+    "model": "Runway",
+    "seconds": 10,
+    "ratio": "16:9",
+    "title": "驶向蔚蓝海岸",
+    "tags": "航拍,跟拍",
+    "body": "0–4 秒｜白色复古跑车沿礁石海岸的弯道前行。无人机从海面一侧斜俯拍，保持车身在画面中部。\n4–8 秒｜镜头随弯道平滑转向，浪花在左下方碎开，柏树在路面投下狭长阴影。\n8–10 秒｜镜头升高，车辆渐小，海岸线占据画面。",
+    "negative": "逆行、道路断裂、其他车辆",
+    "en": {
+      "title": "The Coastal Drive",
+      "tags": "Aerial,Tracking",
+      "body": "0–4s | A white vintage coupe follows a coastal bend. Film from above the water at an oblique angle, keeping the car centered.\n4–8s | Bank smoothly into the bend. Surf breaks below on the left. Cypresses cast long shadows across the asphalt.\n8–10s | Rise until the coupe shrinks into the curve and the coastline fills the frame.",
+      "negative": "Reversing car, broken roads, traffic"
+    },
+    "favorite": false
+  },
+  {
+    "art": "bloom",
+    "category": "nature",
+    "model": "Kling",
+    "seconds": 5,
+    "ratio": "16:9",
+    "title": "花间振翅",
+    "tags": "微距,浅景深",
+    "body": "0–2 秒｜微距固定机位，蓝蝶停在珊瑚粉色花瓣上，晨露清晰可见。焦点锁定翅膀的细密鳞片。\n2–4 秒｜翅膀缓缓合拢一次，再次展开，露珠顺着花瓣滚下。\n4–5 秒｜蝴蝶轻轻抬起，消失在上方的柔焦中。",
+    "negative": "重复翅膀、突然变焦、强烈抖动",
+    "en": {
+      "title": "Wings at Dawn",
+      "tags": "Macro,Soft focus",
+      "body": "0–2s | Locked macro frame. A blue butterfly rests on coral petals. Morning dew catches light beside the fine scales of the wings.\n2–4s | Wings close and reopen once. A single dewdrop rolls down the petal.\n4–5s | The butterfly rises gently into soft focus above the flower.",
+      "negative": "Duplicate wings, crash zoom, excessive shake"
+    },
+    "favorite": false
+  },
+  {
+    "art": "orbit",
+    "category": "scifi",
+    "model": "Veo",
+    "seconds": 8,
+    "ratio": "16:9",
+    "title": "星环之下",
+    "tags": "广角,环绕",
+    "body": "0–3 秒｜银白宇航服的探索者背对镜头站在月岩高地，远处巨大的蓝色行星从山脊后升起。\n3–6 秒｜24mm 广角镜头沿人物右侧缓慢绕行十五度，近处岩石与远山形成视差。\n6–8 秒｜头盔向上抬起，星环的冷光在面罩侧缘滑过，镜头停住。",
+    "negative": "多余肢体、地平线扭曲、镜头跳切",
+    "en": {
+      "title": "Beneath the Rings",
+      "tags": "Wide angle,Orbit",
+      "body": "0–3s | A lone explorer in a silver-white suit faces a blue planet above a lunar ridge, back to the camera.\n3–6s | Arc fifteen degrees right on a 24 mm lens. Nearby rocks drift across the mountains in parallax.\n6–8s | The explorer tilts their helmet up. A cool reflection skims the visor as the camera settles.",
+      "negative": "Extra limbs, bent horizon, jump cuts"
+    },
+    "favorite": false
+  }
+]
