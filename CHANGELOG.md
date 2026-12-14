@@ -1,5 +1,12 @@
 # Changelog · 更新记录
 
+## [1.1.0](https://github.com/al35f/FrameCue/releases/tag/v1.1.0) · 2026-12-14
+
+- Local video attachments, range playback, frame export and editable timelines. 关联视频、定位回放、截帧与分镜管理。
+- Optional shot inference and prompt revision with preview. 可选 AI 反推与优化，先预览再采用。
+- TXT, CSV and XLSX bulk import with deduplication. 多格式批量导入和去重。
+- Existing libraries and ZIP v1 remain readable. Video and timeline exports use ZIP format v2. 兼容旧库及旧备份，视频与分镜使用新版格式。
+
 ## [1.0.0](https://github.com/al35f/FrameCue/releases/tag/v1.0.0) · 2026-12-14
 
 First public release · 首个公开版本

@@ -1,4 +1,5 @@
 import { icon } from './icons.js'
+import { startStudio, previewVideo, importPanel, studioMarkup } from './studio.js'
 
 const $ = (selector) => document.querySelector(selector)
 const root = $('#root'),
@@ -58,6 +59,7 @@ let page = 'all',
   layout = localStorage.layout === 'list' ? 'list' : 'grid'
 let toastTimer,
   stopped = false
+let studio
 const notify = (text) => {
   const el = $('#toast')
   el.textContent = text
@@ -71,6 +73,19 @@ async function request(route, body) {
     Object.assign(opts, { method: 'POST', body: body instanceof Blob ? body : JSON.stringify(body) })
   const res = await fetch('/api/' + route, opts)
   if (!res.ok) {
+    if (res.status === 502) {
+      const info = (await res.json()).error
+      throw Error(
+        info === 'connection'
+          ? t(
+              '无法连接模型。请先启动本地服务，或检查网络。',
+              'Model unavailable. Start a local server or check your connection.',
+            )
+          : info === 'format' || info === 'empty'
+            ? t('未收到完整结果，请减少镜头或重试', 'Incomplete response. Use fewer shots or retry.')
+            : t('模型服务返回错误，请检查模型和密钥。', 'Check the model and credentials. ') + info,
+      )
+    }
     const errors = {
       400: t('请检查字段、画幅格式或备份文件', 'Check the fields, aspect ratio or backup file'),
       409: t(
@@ -128,9 +143,10 @@ function build() {
       ${cats.map(([key, title], idx) => `<button class="nav ${group === key ? 'active' : ''}" data-a="group" data-key="${esc(key)}"><i class="dot c${idx % 6}"></i><span>${esc(title)}</span><small>${list.filter((x) => (x.category || 'other') === key).length}</small></button>`).join('')}
     </nav>
     <div class="asideFoot">
+      ${btn('batch', 'upload', t('批量导入', 'Bulk import'), 'nav')}
       ${btn('backup', 'database', t('数据与备份', 'Data & backup'), 'nav')}
       ${btn('guide', 'help', t('使用指南', 'Quick guide'), 'nav')}
-      <div class="status"><i class="dot"></i>${t('本地存储', 'Local only')}<span>v${esc(version)}</span>${ib('quit', 'power', t('退出程序', 'Quit app'))}</div>
+      <div class="status"><i class="dot"></i>${t('本地存储', 'Local storage')}<span>v${esc(version)}</span>${ib('quit', 'power', t('退出程序', 'Quit app'))}</div>
     </div>
   </aside>
   <main><header>
@@ -166,7 +182,16 @@ function render() {
   const items = data.map(localized).filter((p) => {
     if ((page === 'archive') !== p.archived || (page === 'fav' && !p.favorite)) return false
     if ((group && (p.category || 'other') !== group) || (model && p.model !== model)) return false
-    const text = [p.title, p.tags, p.model, p.body, p.negative, p.ratio, category(p.category)]
+    const text = [
+      p.title,
+      p.tags,
+      p.model,
+      p.body,
+      p.negative,
+      p.ratio,
+      category(p.category),
+      ...(p.shots || []).map((s) => s.text),
+    ]
       .join(' ')
       .toLowerCase()
     return terms.every((q) => text.includes(q))
@@ -189,7 +214,7 @@ function render() {
         (p) => `<article data-id="${p.id}">
     <button class="hit" data-a="detail" aria-label="${esc(p.title)}"></button>
     <div class="cover">${p.image ? `<img loading="lazy" src="${art(p)}" alt="">` : `<span class="placeholder">${icon('frame', 44)}</span>`}
-      <div class="time">${icon('clock', 13)} ${p.seconds}s <b></b> ${esc(p.ratio)}</div>
+      <div class="time">${icon(p.video ? 'frame' : 'clock', 13)} ${p.seconds}s <b></b> ${esc(p.ratio)}${p.video ? ' · ' + t('视频', 'Video') : ''}</div>
     </div>
     ${ib('fav', 'heart', p.favorite ? t('取消收藏', 'Unfavorite') : t('收藏', 'Favorite'), 'heart ' + (p.favorite ? 'loved' : ''))}
     <div class="info"><h2>${esc(p.title)}</h2>
@@ -207,6 +232,8 @@ function render() {
 }
 
 function openModal(title, body, footer = '', wide = false) {
+  studio?.dispose()
+  studio = null
   document.body.append($('#toast'))
   modal.className = wide ? 'wide' : ''
   modal.innerHTML = `<div class="dialogHead"><h2 id="dialogTitle">${esc(title)}</h2>${ib('close', 'close', t('关闭', 'Close'))}</div>
@@ -218,6 +245,9 @@ function openModal(title, body, footer = '', wide = false) {
 function closeModal() {
   if (dirty && !confirm(t('放弃未保存的修改？', 'Discard unsaved changes?'))) return
   dirty = false
+  studio?.dispose()
+  studio = null
+  modal.querySelectorAll('video').forEach((v) => v.pause())
   document.body.append($('#toast'))
   modal.close()
 }
@@ -239,6 +269,7 @@ function detail(p) {
     p.title,
     `<div class="split">
     <div>${p.image ? `<button data-a="expand" class="preview" aria-label="${t('查看大图', 'View image')}" title="${t('查看大图', 'View image')}"><img src="${art(p)}" alt="${esc(p.title)}">${icon('expand')}</button>` : ''}
+      <div id="mediaDetail"></div>
       <div class="meta">${[category(p.category), p.model, p.ratio, p.seconds + 's'].filter(Boolean).map(esc).join('　·　')}</div>
       <div class="chips">${tags(p)
         .map((tag) => `<span>${esc(tag)}</span>`)
@@ -262,6 +293,7 @@ function detail(p) {
     $('#positive').textContent = fill(p.body)
     if ($('#negative')) $('#negative').textContent = fill(p.negative)
   }
+  previewVideo(p, $('#mediaDetail'), t, esc)
   modal.querySelectorAll('[data-var]').forEach((el) => (el.oninput = preview))
   preview()
 }
@@ -314,16 +346,31 @@ function edit(p = {}, duplicate = false, newGroup = false) {
     <div class="stack">
       ${field('title', t('标题 *', 'Title *'), title, 160, 'required')}
       <label>${t('提示词 *', 'Prompt *')}<textarea name="body" required maxlength="40000" rows="8" placeholder="${t('描述首帧、动作、镜头和转场…', 'Describe the first frame, action and camera movement…')}">${esc(p.body)}</textarea></label>
-      <small>${t('用 {{主体|白猫}} 设置可替换的模板变量。', 'Use {{subject|white cat}} for a reusable field.')}</small>
+      <div class="aiLine"><small>${t('变量示例 {{主体|白猫}}', 'Variable {{subject|white cat}}')}</small>
+      <button type="button" id="improve">${icon('spark', 16)} ${t('AI 优化', 'Improve')}</button></div>
       <label>${t('反向提示词', 'Negative prompt')}<textarea name="negative" maxlength="8000" rows="2">${esc(p.negative)}</textarea></label>
       ${field('tags', t('标签', 'Tags'), p.tags, 300, `placeholder="${t('用逗号分隔，例如 微距，慢动作', 'Separate tags with commas')}"`)}
       ${p.en ? `<small>${t('保存后，这条示例将只保留当前语言。', 'Saving this sample keeps the displayed language only.')}</small>` : ''}
-    </div></form>`,
-    btn('close', '', t('取消', 'Cancel')) +
+    </div>${studioMarkup(t)}</form>`,
+    `<button id="videoShortcut" type="button">${icon('frame')}${t('视频与分镜', 'Video & shots')}</button><div class="spacer"></div>` +
+      btn('close', '', t('取消', 'Cancel')) +
       `<button id="save" class="primary" form="editor">${icon('check')}${t('保存提示词', 'Save prompt')}</button>`,
     true,
   )
   const form = $('#editor')
+  studio = startStudio({
+    p,
+    form,
+    t,
+    esc,
+    lang,
+    request,
+    setPhoto,
+    dirty: () => {
+      dirty = true
+    },
+    report,
+  })
   form.oninput = () => {
     dirty = true
   }
@@ -347,7 +394,7 @@ function edit(p = {}, duplicate = false, newGroup = false) {
         if (!r.ok) throw Error(t('图片读取失败', 'Image unavailable'))
         draftImage = await encode(await r.blob())
       }
-      await request('change', {
+      await studio.save({
         action: 'save',
         id: current?.id,
         rev: current?.rev,
@@ -446,7 +493,7 @@ function backup() {
     t('数据与备份', 'Data & backup'),
     `<div class="help">
     <h3>${t('本机数据库', 'Local database')}</h3><code>${esc(locationName)}</code>
-    <p>${t('导出 ZIP 包含当前提示词、归档和图片，不含历史版本。导入仅新增，遇到相同 ID 会跳过。请妥善保管未加密的文件。', 'ZIP includes current prompts, archived items and images. History is excluded. Import adds missing IDs and skips existing ones. Keep unencrypted files private.')}</p>
+    <p>${t('ZIP 含当前提示词、归档、图片、分镜和视频原文件，不含历史版本。导入仅新增，遇到相同 ID 会跳过。请妥善保管未加密的文件。', 'ZIP includes current and archived prompts, images, shots and original videos. History is excluded. Import adds missing IDs and skips existing ones. Keep unencrypted files private.')}</p>
     <p>${t('只支持 FrameCue 导出的原始 ZIP，最大 256 MB。完整迁移请退出程序后复制数据库。', 'Use original FrameCue ZIP files up to 256 MB. To migrate with history, quit and copy the database.')}</p>
     <input hidden id="zip" type="file" accept=".zip"></div>`,
     btn('import', 'upload', t('导入 ZIP', 'Import ZIP')) +
@@ -500,8 +547,8 @@ function guide() {
     [
       t('离线使用', 'Working offline'),
       t(
-        '本工具仅整理提示词，不生成视频或调用模型。数据只存在本机，请定期导出备份。默认启动时，关闭所有页面约 3 分钟后程序自动退出。',
-        'FrameCue organizes prompts locally. It does not generate video or call models. Back up regularly. In normal mode it exits about three minutes after all tabs close.',
+        '提示词和视频保存在本机。点击「视频与分镜」关联视频、检测切镜、导出帧。AI 功能需先启动本地模型，或选择 OpenAI API 并填密钥。云端只在点击生成建议时发送相应的文字或采样帧。请定期备份。默认启动时，关闭所有页面约 3 分钟后程序自动退出。',
+        'Use Video & shots to link a clip, detect cuts or export frames. For AI, start your own local model or enter an OpenAI key. Cloud mode sends text or sampled frames only on Generate. Back up regularly. In normal mode it exits about three minutes after all tabs close.',
       ),
     ],
   ]
@@ -575,6 +622,24 @@ async function action(el) {
     if (a === 'archived') notify(p.archived ? t('已移出归档', 'Unarchived') : t('已归档', 'Archived'))
   }
   if (a === 'guide') guide()
+  if (a === 'batch') {
+    root.classList.remove('menuOpen')
+    importPanel({
+      t,
+      esc,
+      request,
+      openModal,
+      closeModal,
+      report,
+      notify,
+      done: async () => {
+        group = query = model = ''
+        page = 'all'
+        order = 'recent'
+        await load()
+      },
+    })
+  }
   if (a === 'backup') backup()
   if (a === 'import') $('#zip').click()
   if (a === 'export') {
@@ -627,7 +692,7 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault()
       $('#query')?.focus()
     }
-    if (e.key === 'Enter' && modal.open && $('#editor')) {
+    if (e.key === 'Enter' && modal.open && $('#editor') && !$('#aiPanel')?.open) {
       e.preventDefault()
       $('#editor').requestSubmit()
     }

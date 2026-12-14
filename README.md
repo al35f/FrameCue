@@ -26,7 +26,15 @@ Find the camera move you used last week, swap the subject and copy a new prompt 
 | Undo an edit | Open history to restore one of the 20 previous versions. Archive unused shots before deciding whether to delete them. |
 | Transfer a library | Export a ZIP with current prompts and images. Import skips existing IDs. Copy the closed database to preserve history. |
 
-The UI and six starter prompts are available in English and Simplified Chinese. Switching language leaves your own text untouched. Sample covers are [AI-generated stills](docs/artwork.md). Video model names are editable labels. FrameCue does not send prompts to models or generate videos.
+The UI and six starter prompts are available in English and Simplified Chinese. Switching language leaves your own text untouched. Sample covers are [AI-generated stills](docs/artwork.md). Video model names are editable labels. FrameCue does not generate videos.
+
+## New in 1.1
+
+Choose **Video & shots** when creating or editing a prompt. Attach a local clip, capture frames, detect cuts, split a timeline and jump to a saved shot. Import TXT, CSV and XLSX with a preview and duplicate checks.
+
+![Three shots and local playback in the Chinese interface](docs/images/studio-zh.webp)
+
+Optional AI tools can infer shot prompts and improve drafts. Use a local llama.cpp or Ollama model, or opt into OpenAI with your own API key. Cloud mode sends sampled frames and timestamps or draft text and may incur charges. Model weights are separate. [Video guide, model setup and import examples](docs/VIDEO.md)
 
 ## Run from source
 
@@ -43,7 +51,7 @@ On Windows use `py -3 app.py`. For a new blank library use `--empty` on first la
 ## Data and limits
 
 - The database path appears under **Data & backup**. SQLite files and exports are unencrypted. Keep private copies away from public repositories.
-- Uploaded images are saved as WebP previews up to 1440 px. Keep the originals separately. ZIP backups are limited to 256 MB, including images. For larger libraries copy the data folder after quitting.
+- Uploaded images are saved as WebP previews up to 1440 px. Keep original images separately. Video files are copied into the database and included in ZIP backups. Backups are limited to 256 MB. For larger libraries copy the data folder after quitting.
 - See [installation, migration and troubleshooting](docs/INSTALL.md) for OS paths and recovery instructions.
 
 ## Get involved

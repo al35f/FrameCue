@@ -14,6 +14,7 @@ import zipfile
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_IMAGE = 2 * 1024 * 1024
 MAX_ARCHIVE = 256 * 1024 * 1024
+MAX_VIDEO = 128 * 1024 * 1024
 HISTORY = 20
 FIELDS = {"title": 160, "body": 40000, "negative": 8000, "category": 50,
           "model": 64, "ratio": 12, "tags": 300}
@@ -46,6 +47,24 @@ def clean(obj):
     seconds = obj.get("seconds")
     require(type(seconds) is int and 1 <= seconds <= 3600)
     doc["seconds"] = seconds
+    if obj.get("video") is not None:
+        video = obj["video"]
+        require(isinstance(video, str) and HASH.fullmatch(video))
+        doc["video"] = video
+    if "shots" in obj:
+        shots = obj["shots"]
+        duration = obj.get("duration", seconds)
+        require(type(duration) in (int, float) and 0 < duration <= 3600)
+        require(isinstance(shots, list) and 1 <= len(shots) <= 60)
+        doc["duration"], doc["shots"] = duration, []
+        last = -1
+        for shot in shots:
+            require(isinstance(shot, dict))
+            start, text = shot.get("start"), shot.get("text")
+            require(type(start) in (int, float) and last < start < duration)
+            require((last >= 0 or start == 0) and isinstance(text, str) and len(text) <= 2000)
+            doc["shots"].append({"start": start, "text": text})
+            last = start
     for key in ("favorite", "archived"):
         require(type(obj.get(key, False)) is bool)
         doc[key] = obj.get(key, False)
@@ -68,6 +87,19 @@ def put_image(db, data):
     return key
 
 
+def put_video(db, data):
+    require(16 <= len(data) <= MAX_VIDEO)
+    if data[4:8] == b"ftyp":
+        mime = "video/mp4"
+    elif data[:4] == b"\x1aE\xdf\xa3":
+        mime = "video/webm"
+    else:
+        raise ValueError("unrecognized video")
+    key = hashlib.sha256(data).hexdigest()
+    db.execute("INSERT OR IGNORE INTO clips VALUES(?,?,?)", (key, mime, data))
+    return key
+
+
 def unpack(row):
     return dict(json.loads(row["doc"]), id=row["id"], rev=row["rev"],
                 updated=row["updated"], image=row["image"])
@@ -81,6 +113,10 @@ def record(db, key, rev, doc, image, updated=None):
 def collect(db):
     db.execute("""DELETE FROM art WHERE hash NOT IN
                 (SELECT image FROM entries WHERE image IS NOT NULL)""")
+    refs = {json.loads(r[0]).get("video") for r in db.execute("SELECT doc FROM entries")}
+    for row in db.execute("SELECT hash FROM clips").fetchall():
+        if row[0] not in refs:
+            db.execute("DELETE FROM clips WHERE hash=?", (row[0],))
 
 
 class Library:
@@ -89,6 +125,7 @@ class Library:
         self.path.parent.mkdir(exist_ok=True, parents=True)
         with self.connection(write=True) as db:
             db.execute("CREATE TABLE IF NOT EXISTS art(hash TEXT PRIMARY KEY, bytes BLOB NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS clips(hash TEXT PRIMARY KEY, mime TEXT, bytes BLOB NOT NULL)")
             db.execute("""CREATE TABLE IF NOT EXISTS entries(
                 id TEXT, rev INTEGER, updated INTEGER, doc TEXT,
                 image TEXT REFERENCES art(hash), PRIMARY KEY(id,rev))""")
@@ -137,7 +174,22 @@ class Library:
             row = db.execute("SELECT bytes FROM art WHERE hash=?", (key,)).fetchone()
             return row[0] if row else None
 
-    def change(self, obj):
+    def batch(self, entries):
+        require(isinstance(entries, list) and 1 <= len(entries) <= 500)
+        added = 0
+        with self.connection(write=True) as db:
+            existing = {(d["title"], d["body"]) for d in self.latest(db)}
+            for entry in entries:
+                doc = clean(entry)
+                require("video" not in doc)
+                pair = doc["title"], doc["body"]
+                if pair not in existing:
+                    record(db, uuid.uuid4().hex, 1, doc, None)
+                    existing.add(pair)
+                    added += 1
+        return {"added": added, "skipped": len(entries) - added}
+
+    def change(self, obj, video=None):
         require(isinstance(obj, dict))
         action = obj.get("action")
         key = obj.get("id")
@@ -172,6 +224,10 @@ class Library:
                 doc = dict(json.loads(old["doc"]), favorite=doc["favorite"], archived=doc["archived"])
             elif action == "save":
                 doc = clean(obj.get("doc"))
+                if video is not None:
+                    doc["video"] = put_video(db, video)
+                elif "video" in doc:
+                    require(db.execute("SELECT 1 FROM clips WHERE hash=?", (doc["video"],)).fetchone())
                 if "photo" in obj:
                     photo = obj["photo"]
                     require(photo is None or isinstance(photo, str))
@@ -189,7 +245,14 @@ class Library:
         # Current versions only. Never include deleted content or internal paths.
         with self.connection() as db, zipfile.ZipFile(stream, "w") as archive:
             items = self.latest(db)
-            archive.writestr("library.json", dumps({"framecue": 1, "items": items}))
+            fmt = 2 if any("video" in p or "shots" in p for p in items) else 1
+            archive.writestr("library.json", dumps({"framecue": fmt, "items": items}))
+            for key in sorted({item["video"] for item in items if "video" in item}):
+                size = db.execute("SELECT length(bytes) FROM clips WHERE hash=?", (key,)).fetchone()[0]
+                if stream.tell() + size > MAX_ARCHIVE:
+                    raise OverflowError()
+                video = db.execute("SELECT bytes FROM clips WHERE hash=?", (key,)).fetchone()[0]
+                archive.writestr("clips/" + key, video)
             for key in sorted({item["image"] for item in items if item["image"]}):
                 data = db.execute("SELECT bytes FROM art WHERE hash=?", (key,)).fetchone()[0]
                 archive.writestr("art/" + key + ".webp", data)
@@ -211,7 +274,7 @@ class Library:
             require(all(i.compress_type == zipfile.ZIP_STORED and not i.flag_bits & 1 for i in infos))
             require(len({i.filename for i in infos}) == len(infos))
             payload = json.loads(archive.read("library.json"))
-            require(isinstance(payload, dict) and payload.get("framecue") == 1)
+            require(isinstance(payload, dict) and payload.get("framecue") in (1, 2))
             items = payload.get("items")
             require(isinstance(items, list))
             known = {row[0] for row in db.execute("SELECT DISTINCT id FROM entries")}
@@ -223,6 +286,12 @@ class Library:
                 require(type(stamp) is int and 0 < stamp < 10**14)
                 if key in known:
                     continue
+                if "video" in doc:
+                    name = "clips/" + doc["video"]
+                    if name not in checked:
+                        require(archive.getinfo(name).file_size <= MAX_VIDEO)
+                        require(put_video(db, archive.read(name)) == doc["video"])
+                        checked.add(name)
                 if img is not None:
                     require(isinstance(img, str) and HASH.fullmatch(img))
                     if img not in checked:

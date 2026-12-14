@@ -24,6 +24,7 @@ def main():
     with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as out:
         out.write(dist / "FrameCue.exe", "FrameCue.exe")
         out.write("LICENSE")
+        out.write("docs/VIDEO.md", "VIDEO.md")
         out.write("docs/INSTALL.md", "START-HERE.md")
         out.write(Path(sys.base_prefix) / "LICENSE.txt", "licenses/Python.txt")
         out.write(boot_license, "licenses/PyInstaller.txt")
